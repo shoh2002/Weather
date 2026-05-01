@@ -1,4 +1,4 @@
-package io.weather.app
+package io.weather.app.ui
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,8 +44,18 @@ import androidx.compose.ui.unit.dp
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
+import io.weather.app.API_KEY
+import io.weather.app.DayForecast
+import io.weather.app.ForecastResponse
+import io.weather.app.HourForecast
+import io.weather.app.OpenMeteoResponse
+import io.weather.app.WeatherResponse
+import io.weather.app.client
+import io.weather.app.ui.screen.MapScreen
 import io.weather.app.ui.theme.WeatherAppTheme
+import io.weather.app.weatherCodeToIcon
 import kotlinx.coroutines.launch
+import java.util.Calendar
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,6 +64,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val coroutineScope = rememberCoroutineScope()
 
+            var map by remember { mutableStateOf(false) }
             var query by remember { mutableStateOf("") }
             var push by remember { mutableStateOf(false) }
             var name by remember { mutableStateOf("") }
@@ -105,8 +117,8 @@ class MainActivity : ComponentActivity() {
                                 parameter("forecast_days", "2")
                             }.body()
 
-                        val nowHour = java.util.Calendar.getInstance()
-                            .get(java.util.Calendar.HOUR_OF_DAY)
+                        val nowHour = Calendar.getInstance()
+                            .get(Calendar.HOUR_OF_DAY)
 
                         hourlyForecast = meteo.hourly.time
                             .take(24) // только сегодня
@@ -140,13 +152,13 @@ class MainActivity : ComponentActivity() {
                             .map { (dateStr, items) ->
                                 val parts = dateStr.split("-")
                                 val dayOfWeek = if (parts.size == 3) {
-                                    val cal = java.util.Calendar.getInstance()
+                                    val cal = Calendar.getInstance()
                                     cal.set(
                                         parts[0].toInt(),
                                         parts[1].toInt() - 1,
                                         parts[2].toInt()
                                     )
-                                    dayNames[cal.get(java.util.Calendar.DAY_OF_WEEK) - 1]
+                                    dayNames[cal.get(Calendar.DAY_OF_WEEK) - 1]
                                 } else dateStr
 
                                 DayForecast(
@@ -176,73 +188,82 @@ class MainActivity : ComponentActivity() {
 
             WeatherAppTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding)
-                    ) {
-
-                        item {
-                            Row(modifier = Modifier.fillMaxWidth()) {
-                                TextField(
-                                    value = query,
-                                    onValueChange = { newValue ->
-                                        if (!newValue.contains('\n')) query = newValue
-                                    },
-                                    placeholder = { Text("Поиск города") },
-                                    modifier = Modifier.weight(1f),
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(
-                                        imeAction = ImeAction.Search
-                                    ),
-                                    keyboardActions = KeyboardActions(
-                                        onSearch = { search() }
-                                    )
-                                )
-                                IconButton(onClick = { search() }) {
-                                    Icon(Icons.Default.Search, contentDescription = "Поиск")
+                    if (map) {
+                        MapScreen()
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(innerPadding)
+                        ) {
+                            item {
+                                TextButton(onClick = { map = true }) {
+                                    Text("Карта")
                                 }
                             }
-                        }
 
-
-                        item {
-                            if (errorMessage.isNotEmpty()) {
-                                Text(
-                                    text = errorMessage,
-                                    color = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.padding(16.dp)
-                                )
+                            item {
+                                Row(modifier = Modifier.fillMaxWidth()) {
+                                    TextField(
+                                        value = query,
+                                        onValueChange = { newValue ->
+                                            if (!newValue.contains('\n')) query = newValue
+                                        },
+                                        placeholder = { Text("Поиск города") },
+                                        modifier = Modifier.weight(1f),
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(
+                                            imeAction = ImeAction.Search
+                                        ),
+                                        keyboardActions = KeyboardActions(
+                                            onSearch = { search() }
+                                        )
+                                    )
+                                    IconButton(onClick = { search() }) {
+                                        Icon(Icons.Default.Search, contentDescription = "Поиск")
+                                    }
+                                }
                             }
-                        }
 
 
-                        item {
-                            if (push && query.isNotEmpty()) {
-                                WeatherCard(
-                                    name = name,
-                                    temp = weather,
-                                    feelsLike = feelsLike,
-                                    tempMin = tempMin,
-                                    tempMax = tempMax,
-                                    humidity = humidity,
-                                    windSpeed = windSpeed,
-                                    description = description
-                                )
+                            item {
+                                if (errorMessage.isNotEmpty()) {
+                                    Text(
+                                        text = errorMessage,
+                                        color = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.padding(16.dp)
+                                    )
+                                }
                             }
-                        }
 
 
-                        item {
-                            if (hourlyForecast.isNotEmpty()) {
-                                HourlyForecastCard(hours = hourlyForecast)
+                            item {
+                                if (push && query.isNotEmpty()) {
+                                    WeatherCard(
+                                        name = name,
+                                        temp = weather,
+                                        feelsLike = feelsLike,
+                                        tempMin = tempMin,
+                                        tempMax = tempMax,
+                                        humidity = humidity,
+                                        windSpeed = windSpeed,
+                                        description = description
+                                    )
+                                }
                             }
-                        }
 
 
-                        item {
-                            if (weekForecast.isNotEmpty()) {
-                                WeekForecastCard(days = weekForecast)
+                            item {
+                                if (hourlyForecast.isNotEmpty()) {
+                                    HourlyForecastCard(hours = hourlyForecast)
+                                }
+                            }
+
+
+                            item {
+                                if (weekForecast.isNotEmpty()) {
+                                    WeekForecastCard(days = weekForecast)
+                                }
                             }
                         }
                     }

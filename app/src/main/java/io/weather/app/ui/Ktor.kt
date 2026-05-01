@@ -19,7 +19,7 @@ val client = HttpClient(Android) {
     }
 }
 
-const val API_KEY = ""
+const val API_KEY = "e45fc41e8957c71c8de6c3b0263fc9e3"
 
 @Serializable
 data class WeatherResponse(
@@ -104,11 +104,11 @@ data class OpenMeteoResponse(
 
 @Serializable
 data class HourlyData(
-    val time: List<String>,                  // "2025-04-26T15:00"
+    val time: List<String>,
     @SerialName("temperature_2m")
-    val temperature: List<Double>,           // температура по часам
+    val temperature: List<Double>,
     @SerialName("weathercode")
-    val weatherCode: List<Int>               // код погоды по часам
+    val weatherCode: List<Int>
 )
 
 data class HourForecast(

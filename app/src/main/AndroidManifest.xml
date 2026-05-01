@@ -19,9 +19,8 @@
             android:value="AIzaSyAQzdsgEOkXdsf9Ox_Fbgf6-TZhCqgaPDY" />
 
         <activity
-            android:name=".MainActivity"
+            android:name=".ui.MainActivity"
             android:exported="true"
-            android:label="@string/app_name"
             android:theme="@style/Theme.WeatherApp">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
