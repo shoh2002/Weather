@@ -7,7 +7,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-const val API_KEY = "e45fc41e8957c71c8de6c3b0263fc9e3"
+const val API_KEY = "*"
 
 val client = HttpClient {
     install(ContentNegotiation) {
@@ -15,12 +15,11 @@ val client = HttpClient {
     }
 }
 
-// --- Data классы для UI ---
 
 data class HourForecast(
     val time: String,
     val temp: Double,
-    val icon: String
+    val iconCode: Int
 )
 
 data class DayForecast(
@@ -30,7 +29,6 @@ data class DayForecast(
     val description: String
 )
 
-// --- OpenWeatherMap ---
 
 @Serializable
 data class WeatherResponse(
@@ -72,8 +70,6 @@ data class ForecastItem(
     val weather: List<WeatherDesc>
 )
 
-// --- Open-Meteo ---
-
 @Serializable
 data class OpenMeteoResponse(val hourly: HourlyData)
 
@@ -83,17 +79,3 @@ data class HourlyData(
     @SerialName("temperature_2m") val temperature: List<Double>,
     @SerialName("weathercode") val weatherCode: List<Int>
 )
-
-// --- Иконки погоды ---
-
-fun weatherCodeToIcon(code: Int): String = when (code) {
-    0 -> "☀️"
-    1, 2, 3 -> "⛅"
-    45, 48 -> "🌫️"
-    51, 53, 55 -> "🌦️"
-    61, 63, 65 -> "🌧️"
-    71, 73, 75 -> "❄️"
-    80, 81, 82 -> "🌧️"
-    95 -> "⛈️"
-    else -> "🌡️"
-}

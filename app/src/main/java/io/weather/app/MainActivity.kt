@@ -12,13 +12,32 @@ import io.weather.app.ui.screen.MapScreen
 import io.weather.app.ui.screen.WeatherScreen
 import io.weather.app.ui.theme.WeatherAppTheme
 
+//class MainActivity : ComponentActivity() {
+//    override fun onCreate(savedInstanceState: Bundle?) {
+//        super.onCreate(savedInstanceState)
+//        enableEdgeToEdge()
+//        setContent {
+//            WeatherAppTheme {
+//                var showMap by rememberSaveable { mutableStateOf(false) }
+//                if (showMap) {
+//                    MapScreen()
+//                } else {
+//                    WeatherScreen(onOpenMap = { showMap = true })
+//                }
+//            }
+//        }
+//    }
+//}
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
         setContent {
             WeatherAppTheme {
+
                 var showMap by rememberSaveable { mutableStateOf(false) }
+
                 if (showMap) {
                     MapScreen()
                 } else {

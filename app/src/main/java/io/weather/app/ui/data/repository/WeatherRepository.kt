@@ -10,7 +10,6 @@ import io.weather.app.HourForecast
 import io.weather.app.OpenMeteoResponse
 import io.weather.app.WeatherResponse
 import io.weather.app.client
-import io.weather.app.weatherCodeToIcon
 import java.util.Calendar
 
 class WeatherRepository {
@@ -64,14 +63,14 @@ class WeatherRepository {
                 HourForecast(
                     time = timeStr.substringAfter("T"),
                     temp = meteo.hourly.temperature[index],
-                    icon = weatherCodeToIcon(meteo.hourly.weatherCode[index])
+                    iconCode = meteo.hourly.weatherCode[index]
                 )
             }
             .filter { hourItem ->
                 val hour = hourItem.time.substringBefore(":").toIntOrNull() ?: 0
                 hour >= nowHour
             }
-            .take(24) // берём 24 часа ПОСЛЕ фильтрации
+            .take(24)
     }
 
 
