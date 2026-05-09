@@ -7,7 +7,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-const val API_KEY = "*"
+const val API_KEY = "e45fc41e8957c71c8de6c3b0263fc9e3"
 
 val client = HttpClient {
     install(ContentNegotiation) {

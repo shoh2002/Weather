@@ -24,15 +24,21 @@ data class WeatherUiState(
     val weekForecast: List<DayForecast> = emptyList(),
     val isLoading: Boolean = false,
     val errorMessage: String = "",
-    val hasData: Boolean = false
+    val hasData: Boolean = false,
+    val iconCode: String = "",
+//    val precipitation: Int = 0
 )
 
 class WeatherViewModel(
     private val repository: WeatherRepository = WeatherRepository()
 ) : ViewModel() {
-
-    private val _uiState = MutableStateFlow(WeatherUiState())
+    val cityName = "худжанд"
+    private val _uiState = MutableStateFlow(WeatherUiState(cityName = cityName))
     val uiState: StateFlow<WeatherUiState> = _uiState.asStateFlow()
+
+    init {
+        searchWeather(cityName)
+    }
 
     fun searchWeather(city: String) {
         val trimmed = city.trim()
@@ -62,7 +68,8 @@ class WeatherViewModel(
                         weekForecast = repository.buildWeekForecast(forecastResponse),
                         isLoading = false,
                         hasData = true,
-                        errorMessage = ""
+                        errorMessage = "",
+                        iconCode = weatherResponse.weather.firstOrNull()?.icon ?: "",
                     )
                 }
             } catch (e: Exception) {

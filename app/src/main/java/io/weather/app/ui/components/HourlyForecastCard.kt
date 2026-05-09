@@ -14,32 +14,54 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.weather.app.HourForecast
 import io.weather.app.R
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 @Composable
 fun HourlyForecastCard(hours: List<HourForecast>) {
+
+    val todayDate = remember {
+        SimpleDateFormat("d MMMM", Locale("ru")).format(Date())
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 16.dp, vertical = 16.dp)
     ) {
-        Text(
-            text = "Сегодня",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 8.dp)
 
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Сегодня",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White,
+                fontSize = 16.sp
+            )
+            Text(
+                text = todayDate,
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White,
+                fontSize = 16.sp
+            )
+        }
+
+
         Surface(
             shape = MaterialTheme.shapes.medium,
             color = MaterialTheme.colorScheme.surfaceVariant
@@ -60,17 +82,7 @@ fun HourlyForecastCard(hours: List<HourForecast>) {
 
 @Composable
 fun TodayDateDisplay() {
-
-    val currentDate = LocalDate.now()
-
-    val formatter = DateTimeFormatter.ofPattern("d MMMM", Locale("ru"))
-    val formattedDate = currentDate.format(formatter)
-
-
-    Text(text = "Сегодня: $formattedDate")
 }
-
-
 
 
 @Composable
@@ -89,11 +101,10 @@ private fun HourItem(hour: HourForecast) {
             textAlign = TextAlign.Center
         )
         Image(
-
             imageVector = weatherIcon(hour.iconCode),
-            contentDescription = null, modifier = Modifier.size(40.dp)
+            contentDescription = null,
+            modifier = Modifier.size(40.dp)
         )
-
         Text(
             text = "${String.format("%.0f", hour.temp)}°",
             style = MaterialTheme.typography.bodyMedium,
@@ -111,7 +122,7 @@ fun weatherIcon(code: Int): ImageVector {
         51, 53, 55 -> R.drawable.sun_cloud_rain
         61, 63, 65 -> R.drawable.light_rain
         71, 73, 75 -> R.drawable.snow
-        80, 81, 82 -> R.drawable.rain_drop // heavy rain
+        80, 81, 82 -> R.drawable.rain_drop
         95 -> R.drawable.thunderstorm
         else -> R.drawable.sunny
     }

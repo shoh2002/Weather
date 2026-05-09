@@ -26,10 +26,8 @@ import timber.log.Timber
 @Composable
 fun MapScreen() {
 
-    // Obtain the current context
     val mapViewModel: MapViewModel = viewModel()
     val context = LocalContext.current
-    // Observe the user's location from the ViewModel
     val userLocation by mapViewModel.userLocation
     val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
 
@@ -38,15 +36,12 @@ fun MapScreen() {
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
-            // Fetch the user's location and update the camera if permission is granted
             mapViewModel.fetchUserLocation(context, fusedLocationClient)
         } else {
-            // Handle the case when permission is denied
             Timber.e("Location permission was denied by the user.")
         }
     }
 
-// Request the location permission when the composable is launched
     LaunchedEffect(Unit) {
         when (PackageManager.PERMISSION_GRANTED) {
             // Check if the location permission is already granted
@@ -59,7 +54,6 @@ fun MapScreen() {
             }
 
             else -> {
-                // Request the location permission if it has not been granted
                 permissionLauncher.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
             }
         }
@@ -76,14 +70,12 @@ fun MapScreen() {
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = cameraPositionState
         ) {
-            // If the user's location is available, place a marker on the map
             userLocation?.let {
                 Marker(
                     state = MarkerState(position = it), // Place the marker at the user's location
                     title = "Your Location", // Set the title for the marker
                     snippet = "This is where you are currently located." // Set the snippet for the marker
                 )
-                // Move the camera to the user's location with a zoom level of 10f
                 cameraPositionState.position = CameraPosition.fromLatLngZoom(it, 10f)
             }
         }

@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.weather.app.DayForecast
@@ -27,7 +28,7 @@ fun WeekForecastCard(days: List<DayForecast>) {
         Text(
             text = "Прогноз на 5 дней",
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = Color.White,
             modifier = Modifier.padding(bottom = 8.dp)
         )
         days.forEach { day ->
