@@ -13,19 +13,6 @@ class MapViewModel : ViewModel() {
     private val _userLocation = mutableStateOf<LatLng?>(null)
     val userLocation: State<LatLng?> = _userLocation
 
-    //    fun fetchUserLocation(context: Context, client: FusedLocationProviderClient) {
-//        if (ContextCompat.checkSelfPermission(
-//                context,
-//                Manifest.permission.ACCESS_FINE_LOCATION
-//            ) == PackageManager.PERMISSION_GRANTED
-//        ) {
-//            client.lastLocation.addOnSuccessListener { location ->
-//                location?.let {
-//                    _userLocation.value = LatLng(it.latitude, it.longitude)
-//                }
-//            }
-//        }
-//    }
     @SuppressLint("MissingPermission")
     fun fetchUserLocation(context: Context, fusedLocationClient: FusedLocationProviderClient) {
         try {

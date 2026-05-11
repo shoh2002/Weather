@@ -9,8 +9,8 @@ import io.weather.app.ui.screen.WeatherScreen
 
 // Маршруты — названия экранов для навигации
 object Routes {
-    const val WEATHER = "weather"  // главный экран погоды
-    const val MAP = "map"          // экран карты
+    const val WEATHER = "Погода"  // главный экран погоды
+    const val MAP = "Карта"          // экран карты
 }
 
 @Composable
