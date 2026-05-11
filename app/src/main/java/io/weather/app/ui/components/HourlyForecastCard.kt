@@ -5,7 +5,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -18,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Color.Companion.Black
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextAlign
@@ -39,41 +42,47 @@ fun HourlyForecastCard(hours: List<HourForecast>) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 16.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Сегодня",
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White,
-                fontSize = 16.sp
-            )
-            Text(
-                text = todayDate,
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White,
-                fontSize = 16.sp
-            )
-        }
-
 
         Surface(
             shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceVariant
+            color = Black.copy(alpha = 0.25f)
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    .padding(horizontal = 12.dp, vertical = 12.dp)
             ) {
-                hours.forEach { hour -> HourItem(hour = hour) }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Сегодня",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White,
+                        fontSize = 16.sp
+                    )
+                    Text(
+                        text = todayDate,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White,
+                        fontSize = 16.sp
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    hours.forEach { hour -> HourItem(hour = hour) }
+                }
             }
         }
     }
@@ -87,6 +96,7 @@ fun TodayDateDisplay() {
 
 @Composable
 private fun HourItem(hour: HourForecast) {
+
     Column(
         modifier = Modifier
             .widthIn(min = 56.dp)
@@ -97,18 +107,21 @@ private fun HourItem(hour: HourForecast) {
         Text(
             text = hour.time,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = Color.White,
             textAlign = TextAlign.Center
         )
+        Spacer(modifier = Modifier.height(10.dp))
         Image(
             imageVector = weatherIcon(hour.iconCode),
             contentDescription = null,
             modifier = Modifier.size(40.dp)
         )
+        Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = "${String.format("%.0f", hour.temp)}°",
             style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            color = Color.White
         )
     }
 }

@@ -52,6 +52,7 @@ fun WeatherCard(
     humidity: Int,
     windSpeed: Double,
     description: String,
+    precipitation: Int = 0,
     iconCode: String = ""
 ) {
     Box(
@@ -129,12 +130,11 @@ fun WeatherCard(
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // УФ / снежинка
+                    // Осадки
                     BottomStat(
-                        iconRes = R.drawable.snow,
-                        value = "6%"
+                        iconRes = R.drawable.tochka,
+                        value = "$precipitation%",
                     )
-
                     StatDivider()
 
                     // Осадки
@@ -147,7 +147,7 @@ fun WeatherCard(
 
                     // Ветер
                     BottomStat(
-                        iconRes = R.drawable.speed_wind, // замени на wind.xml если есть
+                        iconRes = R.drawable.speed_wind,
                         value = "${String.format("%.0f", windSpeed * 3.6)} km/h"
                     )
                 }

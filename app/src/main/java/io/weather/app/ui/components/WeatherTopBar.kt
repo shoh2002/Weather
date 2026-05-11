@@ -2,6 +2,7 @@ package io.weather.app.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -86,10 +87,15 @@ private fun TopBarIconButton(
     IconButton(
         onClick = onClick,
         modifier = Modifier
-            .size(40.dp)
+            .size(44.dp)
             .background(
-                color = Color.White.copy(alpha = 0.12f),
-                shape = RoundedCornerShape(12.dp)
+                color = Color.White.copy(alpha = 0.20f),
+                shape = RoundedCornerShape(14.dp)
+            )
+            .border(
+                width = 1.dp,
+                color = Color.White.copy(alpha = 0.3f),
+                shape = RoundedCornerShape(14.dp)
             )
     ) {
         content()

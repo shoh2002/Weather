@@ -26,7 +26,8 @@ data class DayForecast(
     val date: String,
     val tempMax: Double,
     val tempMin: Double,
-    val description: String
+    val description: String,
+    val iconCode: Int  // числовой код Open-Meteo для weatherIcon()
 )
 
 
@@ -67,7 +68,8 @@ data class ForecastResponse(val list: List<ForecastItem>)
 data class ForecastItem(
     @SerialName("dt_txt") val dtTxt: String,
     val main: MainData,
-    val weather: List<WeatherDesc>
+    val weather: List<WeatherDesc>,
+    @SerialName("pop") val pop: Double = 0.0
 )
 
 @Serializable

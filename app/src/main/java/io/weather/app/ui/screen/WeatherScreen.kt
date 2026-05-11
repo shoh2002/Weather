@@ -99,7 +99,8 @@ fun WeatherScreen(
                         humidity = uiState.humidity,
                         windSpeed = uiState.windSpeed,
                         description = uiState.description,
-                        iconCode = uiState.iconCode
+                        iconCode = uiState.iconCode,
+                        precipitation = uiState.precipitation,
                     )
                 }
 

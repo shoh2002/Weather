@@ -26,7 +26,7 @@ data class WeatherUiState(
     val errorMessage: String = "",
     val hasData: Boolean = false,
     val iconCode: String = "",
-//    val precipitation: Int = 0
+    val precipitation: Int = 0,
 )
 
 class WeatherViewModel(
@@ -70,6 +70,8 @@ class WeatherViewModel(
                         hasData = true,
                         errorMessage = "",
                         iconCode = weatherResponse.weather.firstOrNull()?.icon ?: "",
+                        precipitation = ((forecastResponse.list.firstOrNull()?.pop
+                            ?: 0.0) * 100).toInt(),
                     )
                 }
             } catch (e: Exception) {
