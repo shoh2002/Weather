@@ -1,5 +1,7 @@
 package io.weather.app.ui.screen
 
+import android.annotation.SuppressLint
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.weather.app.ui.components.HourlyForecastCard
 import io.weather.app.ui.components.WeatherCard
@@ -27,11 +30,16 @@ import io.weather.app.ui.components.WeatherTopBar
 import io.weather.app.ui.components.WeekForecastCard
 import io.weather.app.ui.viewmodel.WeatherViewModel
 
+@SuppressLint("RestrictedApi")
 @Composable
 fun WeatherScreen(
     onOpenMap: () -> Unit,
-    viewModel: WeatherViewModel = viewModel()
 ) {
+
+    val activity = LocalActivity.current as ViewModelStoreOwner
+    val viewModel: WeatherViewModel = viewModel(
+        viewModelStoreOwner = activity
+    )
     val uiState by viewModel.uiState.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     var showSearch by rememberSaveable { mutableStateOf(false) }

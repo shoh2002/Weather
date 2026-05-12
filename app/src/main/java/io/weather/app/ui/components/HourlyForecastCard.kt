@@ -73,7 +73,7 @@ fun HourlyForecastCard(hours: List<HourForecast>) {
                     )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
                 Row(
                     modifier = Modifier

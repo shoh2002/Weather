@@ -20,19 +20,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.maps.model.CameraPosition
-import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.GoogleMap
-import com.google.maps.android.compose.Marker
-import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
+import io.weather.app.R
 import io.weather.app.ui.viewmodel.MapViewModel
 import timber.log.Timber
 
@@ -75,20 +76,25 @@ fun MapScreen(
             Text("Allow location")
         } else {
             val cameraPositionState = rememberCameraPositionState {
-                position = CameraPosition.fromLatLngZoom(LatLng(51.5074, -0.1278), 10f)
+                position = CameraPosition.fromLatLngZoom(userLocation!!, 16f)
             }
-            GoogleMap(
-                modifier = Modifier.fillMaxSize(),
-                cameraPositionState = cameraPositionState
-            ) {
-                userLocation?.let {
-                    Marker(
-                        state = MarkerState(position = it),
-                        title = "Your Location",
-                        snippet = "This is where you are currently located."
-                    )
-                    cameraPositionState.position = CameraPosition.fromLatLngZoom(it, 10f)
+
+            /*
+            onClick = {
+            cameraPositionState.position.target
+             */
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                GoogleMap(
+                    modifier = Modifier.fillMaxSize(),
+                    cameraPositionState = cameraPositionState
+                ) {
+
                 }
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_location),
+                    contentDescription = null,
+                    tint = Color.Red
+                )
             }
         }
 

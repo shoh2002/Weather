@@ -2,6 +2,7 @@ package io.weather.app.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.android.gms.maps.model.LatLng
 import io.weather.app.DayForecast
 import io.weather.app.HourForecast
 import io.weather.app.data.repository.WeatherRepository
@@ -26,13 +27,13 @@ data class WeatherUiState(
     val errorMessage: String = "",
     val hasData: Boolean = false,
     val iconCode: String = "",
-    val precipitation: Int = 0,
+    val precipitation: Int = 0
 )
 
 class WeatherViewModel(
     private val repository: WeatherRepository = WeatherRepository()
 ) : ViewModel() {
-    val cityName = "худжанд"
+    val cityName = "Худжанд"
     private val _uiState = MutableStateFlow(WeatherUiState(cityName = cityName))
     val uiState: StateFlow<WeatherUiState> = _uiState.asStateFlow()
 
@@ -40,7 +41,7 @@ class WeatherViewModel(
         searchWeather(cityName)
     }
 
-    fun searchWeather(city: String) {
+    fun searchWeather(city: String, location: LatLng? = null) {
         val trimmed = city.trim()
         if (trimmed.isEmpty()) return
 
