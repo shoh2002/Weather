@@ -1,41 +1,54 @@
 package io.weather.app.ui.navigation
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import io.weather.app.ui.screen.MapScreen
 import io.weather.app.ui.screen.WeatherScreen
+import io.weather.app.ui.viewmodel.WeatherViewModel
 
-// Маршруты — названия экранов для навигации
 object Routes {
-    const val WEATHER = "Погода"  // главный экран погоды
-    const val MAP = "Карта"          // экран карты
+    const val WEATHER = "Погода"
+    const val MAP = "Карта"
 }
 
 @Composable
 fun NavGraph() {
-    // navController — это "менеджер" навигации, помнит историю экранов
     val navController = rememberNavController()
+
+    // Получаем WeatherViewModel на уровне Activity, чтобы он был ОДИН
+    // для WeatherScreen и MapScreen — именно так координаты "долетят" до WeatherScreen
+    val activity = LocalActivity.current as ViewModelStoreOwner
+    val weatherViewModel: WeatherViewModel = viewModel(viewModelStoreOwner = activity)
 
     NavHost(
         navController = navController,
-        startDestination = Routes.WEATHER  // стартовый экран — погода
+        startDestination = Routes.WEATHER
     ) {
 
-        // Экран погоды
+        // ── Экран погоды ─────────────────────────────────────────────────
         composable(Routes.WEATHER) {
             WeatherScreen(
-                // при нажатии на карту — переходим на MapScreen
                 onOpenMap = { navController.navigate(Routes.MAP) }
             )
         }
 
-        // Экран карты
+        // ── Экран карты ──────────────────────────────────────────────────
         composable(Routes.MAP) {
             MapScreen(
-                // при нажатии назад — возвращаемся на предыдущий экран
-                onBack = { navController.popBackStack() }
+                onBack = { lat, lon ->
+                    // Если координаты переданы (пользователь нажал "Выбрать"):
+                    if (lat != null && lon != null) {
+                        // Вызываем новый метод ViewModel — он загрузит погоду по координатам
+                        weatherViewModel.searchWeatherByLocation(lat, lon)
+                    }
+                    // В любом случае возвращаемся на экран погоды
+                    navController.popBackStack()
+                }
             )
         }
     }
