@@ -1,15 +1,26 @@
 package io.weather.app.ui.screen
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -24,31 +35,45 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.libraries.places.api.Places
 import com.google.android.libraries.places.api.net.PlacesClient
 import io.weather.app.ui.components.SearchBar
 import io.weather.app.ui.viewmodel.SearchViewModel
+import io.weather.app.ui.viewmodel.WeatherViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
-    viewModel: SearchViewModel = viewModel(),
     onBackClick: () -> Unit = {}
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val searchViewModel: SearchViewModel = viewModel()
+    val uiState by searchViewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current.applicationContext
     val placesClient: PlacesClient = remember { Places.createClient(context) }
 
+    // Тот же экземпляр WeatherViewModel, что и в WeatherScreen / NavGraph
+    val activity = LocalActivity.current as ViewModelStoreOwner
+    val weatherViewModel: WeatherViewModel = viewModel(viewModelStoreOwner = activity)
 
     // Показываем ошибку через snackbar
     LaunchedEffect(uiState.error) {
         uiState.error?.let { msg ->
             snackbarHostState.showSnackbar(msg)
-            viewModel.clearError()
+            searchViewModel.clearError()
+        }
+    }
+
+    // Когда координаты готовы — грузим погоду и закрываем поиск
+    LaunchedEffect(uiState.selectedLatLng) {
+        uiState.selectedLatLng?.let { latLng ->
+            weatherViewModel.searchWeatherByLocation(latLng.latitude, latLng.longitude)
+            onBackClick()
         }
     }
 
@@ -61,7 +86,11 @@ fun SearchScreen(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0xFF2E5BFF), Color(0xFF8E44AD))
+                        listOf(
+                            Color(0xFF08244F),
+                            Color(0xFF134CB5),
+                            Color(0xFF0B42AB)
+                        )
                     )
                 )
                 .padding(padding)
@@ -69,59 +98,95 @@ fun SearchScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp)
             ) {
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(12.dp))
 
-                // Поисковая строка
-                SearchBar(
-                    modifier = Modifier.fillMaxWidth(),
-                    placesClient = placesClient,
-                    onPlaceSelected = { prediction ->
-                        viewModel.onPlaceSelected(
-                            prediction = prediction,
-                            placesClient = placesClient
+                // ── Верхняя строка: кнопка «Назад» + строка поиска ──
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    // Кнопка назад
+                    IconButton(
+                        onClick = onBackClick,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .background(
+                                color = Color.White.copy(alpha = 0.20f),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = Color.White.copy(alpha = 0.3f),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ArrowBack,
+                            contentDescription = "Назад",
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
-                )
+
+                    Spacer(Modifier.width(8.dp))
+
+                    // Строка поиска занимает оставшееся место
+                    SearchBar(
+                        modifier = Modifier.weight(1f),
+                        placesClient = placesClient,
+                        onPlaceSelected = { prediction ->
+                            searchViewModel.onPlaceSelected(
+                                prediction = prediction,
+                                placesClient = placesClient
+                            )
+                        }
+                    )
+                }
 
                 Spacer(Modifier.height(24.dp))
 
-                // Контент в зависимости от состояния
+                // ── Контент в зависимости от состояния ──
                 when {
-                    uiState.isLoading -> LoadingContent()
-                    uiState.selectedPlaceName != null -> {
-                        Text(uiState.selectedPlaceName ?: "")
+                    uiState.isLoading -> {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(color = Color.White)
+                        }
                     }
 
-                    else -> EmptyContent()
+                    uiState.selectedPlaceName != null -> {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = uiState.selectedPlaceName ?: "",
+                                color = Color.White,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    else -> {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Найдите город, чтобы увидеть погоду",
+                                color = Color.White.copy(alpha = 0.7f),
+                                fontSize = 16.sp
+                            )
+                        }
+                    }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun LoadingContent() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        CircularProgressIndicator(color = Color.White)
-    }
-}
-
-@Composable
-private fun EmptyContent() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = "Найдите город, чтобы увидеть погоду",
-            color = Color.White.copy(alpha = 0.7f),
-            fontSize = 16.sp
-        )
     }
 }
