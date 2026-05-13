@@ -44,9 +44,6 @@ import timber.log.Timber
 
 @Composable
 fun MapScreen(
-    // onBack теперь принимает опциональные координаты.
-    // Если пользователь нажал "Выбрать" — передаём lat/lon.
-    // Если нажал стрелку назад — передаём null (без изменений).
     onBack: (lat: Double?, lon: Double?) -> Unit
 ) {
     val mapViewModel: MapViewModel = viewModel()

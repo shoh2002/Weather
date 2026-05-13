@@ -7,9 +7,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import io.weather.app.WeatherApplication
 import io.weather.app.ui.screen.MapScreen
 import io.weather.app.ui.screen.WeatherScreen
 import io.weather.app.ui.viewmodel.WeatherViewModel
+import io.weather.app.ui.viewmodel.WeatherViewModelFactory
 
 object Routes {
     const val WEATHER = "Погода"
@@ -20,33 +22,41 @@ object Routes {
 fun NavGraph() {
     val navController = rememberNavController()
 
-    // Получаем WeatherViewModel на уровне Activity, чтобы он был ОДИН
-    // для WeatherScreen и MapScreen — именно так координаты "долетят" до WeatherScreen
+    // Получаем Activity как ViewModelStoreOwner — VM живёт на уровне Activity,
+    // поэтому WeatherScreen и MapScreen разделяют один экземпляр
     val activity = LocalActivity.current as ViewModelStoreOwner
-    val weatherViewModel: WeatherViewModel = viewModel(viewModelStoreOwner = activity)
+
+    // Фабрика берёт репозиторий из AppModule (ручной DI)
+    val factory = WeatherViewModelFactory(
+        repository = (activity as androidx.activity.ComponentActivity)
+            .application
+            .let { it as WeatherApplication }
+            .appModule
+            .weatherRepository
+    )
+
+    val weatherViewModel: WeatherViewModel = viewModel(
+        viewModelStoreOwner = activity,
+        factory = factory
+    )
 
     NavHost(
         navController = navController,
         startDestination = Routes.WEATHER
     ) {
 
-        // ── Экран погоды ─────────────────────────────────────────────────
         composable(Routes.WEATHER) {
             WeatherScreen(
                 onOpenMap = { navController.navigate(Routes.MAP) }
             )
         }
 
-        // ── Экран карты ──────────────────────────────────────────────────
         composable(Routes.MAP) {
             MapScreen(
                 onBack = { lat, lon ->
-                    // Если координаты переданы (пользователь нажал "Выбрать"):
                     if (lat != null && lon != null) {
-                        // Вызываем новый метод ViewModel — он загрузит погоду по координатам
                         weatherViewModel.searchWeatherByLocation(lat, lon)
                     }
-                    // В любом случае возвращаемся на экран погоды
                     navController.popBackStack()
                 }
             )

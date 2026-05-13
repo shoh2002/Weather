@@ -2,8 +2,9 @@ package io.weather.app.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.weather.app.DayForecast
-import io.weather.app.HourForecast
+import io.weather.app.data.model.domain.DayForecast
+import io.weather.app.data.model.domain.HourForecast
+import io.weather.app.data.model.domain.WeatherResult
 import io.weather.app.data.repository.WeatherRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,100 +31,78 @@ data class WeatherUiState(
 )
 
 class WeatherViewModel(
-    private val repository: WeatherRepository = WeatherRepository()
+    private val repository: WeatherRepository
 ) : ViewModel() {
 
-    val cityName = "Худжанд"
-
-    private val _uiState = MutableStateFlow(WeatherUiState(cityName = cityName))
+    private val _uiState = MutableStateFlow(WeatherUiState())
     val uiState: StateFlow<WeatherUiState> = _uiState.asStateFlow()
 
     init {
-        searchWeather(cityName)
+        searchWeather("Худжанд")
     }
 
-    // ─── Поиск по названию города (старый метод — не трогаем) ──────────────
+    // ── Поиск по названию города ────────────────────────────────────────────
 
     fun searchWeather(city: String) {
         val trimmed = city.trim()
         if (trimmed.isEmpty()) return
-
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = "") }
-            try {
-                val weatherResponse = repository.getCurrentWeather(trimmed)
-                val forecastResponse = repository.getForecast(trimmed)
-                val meteoResponse = repository.getHourlyForecast(
-                    lat = weatherResponse.coord.lat,
-                    lon = weatherResponse.coord.lon
-                )
-                applyResponses(weatherResponse, forecastResponse, meteoResponse)
-            } catch (e: Exception) {
-                _uiState.update {
+            when (val result = repository.getWeatherByCity(trimmed)) {
+                is WeatherResult.Success -> applyBundle(result.data)
+                is WeatherResult.Error -> _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Ошибка: ${e.message}",
+                        errorMessage = "Ошибка: ${result.message}",
                         hasData = false
                     )
                 }
+
+                is WeatherResult.Loading -> Unit // не используется в синхронных вызовах
             }
         }
     }
 
-    // ─── НОВЫЙ метод: поиск по координатам (вызывается из MapScreen) ────────
-    //
-    // Когда пользователь нажимает "Выбрать" на карте, MapScreen вызывает этот метод.
-    // Мы передаём lat/lon напрямую в API, минуя поиск по названию города.
+    // ── Поиск по координатам (карта / Places) ───────────────────────────────
 
     fun searchWeatherByLocation(lat: Double, lon: Double) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = "") }
-            try {
-                // Запрашиваем текущую погоду и прогноз сразу по координатам
-                val weatherResponse = repository.getCurrentWeatherByCoords(lat, lon)
-                val forecastResponse = repository.getForecastByCoords(lat, lon)
-                val meteoResponse = repository.getHourlyForecast(lat, lon)
-
-                applyResponses(weatherResponse, forecastResponse, meteoResponse)
-            } catch (e: Exception) {
-                _uiState.update {
+            when (val result = repository.getWeatherByCoords(lat, lon)) {
+                is WeatherResult.Success -> applyBundle(result.data)
+                is WeatherResult.Error -> _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Ошибка: ${e.message}",
+                        errorMessage = "Ошибка: ${result.message}",
                         hasData = false
                     )
                 }
+
+                is WeatherResult.Loading -> Unit
             }
         }
     }
 
-    // ─── Общий хелпер: применяет три ответа API к uiState ──────────────────
-    //
-    // Вынесено отдельно, чтобы не дублировать код между searchWeather и searchWeatherByLocation
+    // ── Приватный хелпер: бандл → UiState ──────────────────────────────────
 
-    private fun applyResponses(
-        weatherResponse: io.weather.app.WeatherResponse,
-        forecastResponse: io.weather.app.ForecastResponse,
-        meteoResponse: io.weather.app.OpenMeteoResponse
-    ) {
-        val todayTemps = forecastResponse.list.take(8).map { it.main.temp }
+    private fun applyBundle(bundle: io.weather.app.data.model.domain.WeatherBundle) {
         _uiState.update {
             it.copy(
-                cityName = weatherResponse.name,
-                temp = weatherResponse.main.temp,
-                feelsLike = weatherResponse.main.feelsLike,
-                tempMin = todayTemps.min(),
-                tempMax = todayTemps.max(),
-                humidity = weatherResponse.main.humidity,
-                windSpeed = weatherResponse.wind.speed,
-                description = weatherResponse.weather.firstOrNull()?.description ?: "",
-                hourlyForecast = repository.buildHourlyForecast(meteoResponse),
-                weekForecast = repository.buildWeekForecast(forecastResponse),
+                cityName = bundle.current.cityName,
+                temp = bundle.current.temp,
+                feelsLike = bundle.current.feelsLike,
+                tempMin = bundle.current.tempMin,
+                tempMax = bundle.current.tempMax,
+                humidity = bundle.current.humidity,
+                windSpeed = bundle.current.windSpeed,
+                description = bundle.current.description,
+                iconCode = bundle.current.iconCode,
+                hourlyForecast = bundle.hourlyForecast,
+                weekForecast = bundle.weekForecast,
+                precipitation = bundle.precipitation,
                 isLoading = false,
                 hasData = true,
-                errorMessage = "",
-                iconCode = weatherResponse.weather.firstOrNull()?.icon ?: "",
-                precipitation = ((forecastResponse.list.firstOrNull()?.pop ?: 0.0) * 100).toInt()
+                errorMessage = ""
             )
         }
     }

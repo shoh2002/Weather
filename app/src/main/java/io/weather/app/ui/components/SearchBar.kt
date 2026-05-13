@@ -118,12 +118,6 @@ fun SearchBar(
                 }
             }
     }
-    /*
-        expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable ExposedDropdownMenuBoxScope.() -> Unit,
-     */
     ExposedDropdownMenuBox(
         expanded = expanded,
         onExpandedChange = { expanded = it && predictions.isNotEmpty() },

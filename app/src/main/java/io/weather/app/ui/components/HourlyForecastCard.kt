@@ -26,8 +26,8 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.weather.app.HourForecast
 import io.weather.app.R
+import io.weather.app.data.model.domain.HourForecast
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
