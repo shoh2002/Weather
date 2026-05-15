@@ -1,12 +1,18 @@
 package io.weather.app.ui.screen
 
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -29,6 +35,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -39,6 +46,7 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.rememberCameraPositionState
 import io.weather.app.R
+import io.weather.app.ui.viewmodel.LocationStatus
 import io.weather.app.ui.viewmodel.MapViewModel
 import timber.log.Timber
 
@@ -49,6 +57,7 @@ fun MapScreen(
     val mapViewModel: MapViewModel = viewModel()
     val context = LocalContext.current
     val userLocation by mapViewModel.userLocation
+    val locationStatus by mapViewModel.locationStatus
     val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -58,6 +67,7 @@ fun MapScreen(
             mapViewModel.fetchUserLocation(context, fusedLocationClient)
         } else {
             Timber.e("Location permission was denied by the user.")
+            mapViewModel.onPermissionDenied()
         }
     }
 
@@ -77,63 +87,176 @@ fun MapScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
 
-        if (userLocation == null) {
-            // Локация ещё не получена
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Разрешите доступ к геолокации", color = Color.White)
-            }
-        } else {
-            val cameraPositionState = rememberCameraPositionState {
-                position = CameraPosition.fromLatLngZoom(userLocation!!, 16f)
-            }
+        when (locationStatus) {
 
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                // ── Карта ──────────────────────────────────────────────────
-                GoogleMap(
-                    modifier = Modifier.fillMaxSize(),
-                    cameraPositionState = cameraPositionState
-                )
-
-                // ── Прицел по центру (иконка-пин) ──────────────────────────
-                // Показывает, какую точку выберет пользователь при нажатии "Выбрать"
-                Icon(
-                    imageVector = ImageVector.vectorResource(R.drawable.ic_location),
-                    contentDescription = null,
-                    tint = Color.Red,
-                    modifier = Modifier.size(40.dp)
-                )
-
-                // ── Кнопка "Выбрать" внизу по центру ───────────────────────
-                // При нажатии берём координаты ЦЕНТРА камеры (куда смотрит карта)
-                // и передаём их обратно через onBack
-                Button(
-                    onClick = {
-                        // cameraPositionState.position.target — это LatLng центра экрана
-                        val target: LatLng = cameraPositionState.position.target
-                        onBack(target.latitude, target.longitude)
-                    },
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 48.dp)
-                        .size(width = 200.dp, height = 52.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF2E5BFF)
-                    ),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
+            LocationStatus.LOADING -> {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = "Выбрать",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        text = "Определяем местоположение...",
+                        color = Color.White,
+                        fontSize = 16.sp
                     )
+                }
+            }
+
+            LocationStatus.PERMISSION_DENIED -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0xFF1A1A2E)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_location),
+                            contentDescription = null,
+                            tint = Color(0xFF2E5BFF),
+                            modifier = Modifier.size(64.dp)
+                        )
+                        Spacer(modifier = Modifier.height(20.dp))
+                        Text(
+                            text = "Нет доступа к геолокации",
+                            color = Color.White,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Разрешите доступ к местоположению в настройках приложения",
+                            color = Color.White.copy(alpha = 0.6f),
+                            fontSize = 14.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(28.dp))
+                        Button(
+                            onClick = {
+                                val intent = Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.fromParts("package", context.packageName, null)
+                                )
+                                context.startActivity(intent)
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF2E5BFF)
+                            ),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.size(width = 220.dp, height = 52.dp)
+                        ) {
+                            Text(
+                                text = "Открыть настройки",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
+            }
+
+            LocationStatus.GPS_DISABLED -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0xFF1A1A2E)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_location),
+                            contentDescription = null,
+                            tint = Color(0xFFFF5C5C),
+                            modifier = Modifier.size(64.dp)
+                        )
+                        Spacer(modifier = Modifier.height(20.dp))
+                        Text(
+                            text = "GPS выключен",
+                            color = Color.White,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Включите геолокацию на устройстве, чтобы использовать карту",
+                            color = Color.White.copy(alpha = 0.6f),
+                            fontSize = 14.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(28.dp))
+                        Button(
+                            onClick = {
+                                val intent = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                                context.startActivity(intent)
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFFFF5C5C)
+                            ),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.size(width = 220.dp, height = 52.dp)
+                        ) {
+                            Text(
+                                text = "Включить GPS",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
+            }
+
+            LocationStatus.SUCCESS -> {
+                val cameraPositionState = rememberCameraPositionState {
+                    position = CameraPosition.fromLatLngZoom(userLocation!!, 16f)
+                }
+
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    GoogleMap(
+                        modifier = Modifier.fillMaxSize(),
+                        cameraPositionState = cameraPositionState
+                    )
+
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_location),
+                        contentDescription = null,
+                        tint = Color.Red,
+                        modifier = Modifier.size(40.dp)
+                    )
+
+                    Button(
+                        onClick = {
+                            val target: LatLng = cameraPositionState.position.target
+                            onBack(target.latitude, target.longitude)
+                        },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 48.dp)
+                            .size(width = 200.dp, height = 52.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF2E5BFF)
+                        ),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Text(
+                            text = "Выбрать",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
                 }
             }
         }
 
-        // ── Кнопка "Назад" (без передачи координат) ────────────────────────
         IconButton(
-            onClick = { onBack(null, null) },  // null = просто вернуться назад
+            onClick = { onBack(null, null) },
             modifier = Modifier
                 .statusBarsPadding()
                 .padding(12.dp)

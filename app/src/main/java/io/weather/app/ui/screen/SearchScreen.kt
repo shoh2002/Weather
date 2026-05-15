@@ -1,5 +1,7 @@
 package io.weather.app.ui.screen
 
+
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -83,11 +85,12 @@ fun SearchScreen(onBackClick: () -> Unit = {}) {
         viewModelStoreOwner = activity,
         factory = WeatherViewModelFactory(application.appModule.weatherRepository)
     )
-
     val uiState by searchViewModel.uiState.collectAsState()
     val searchHistory by searchViewModel.searchHistory.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val placesClient: PlacesClient = remember { Places.createClient(context) }
+
+
 
     LaunchedEffect(uiState.error) {
         uiState.error?.let { msg ->
@@ -102,6 +105,10 @@ fun SearchScreen(onBackClick: () -> Unit = {}) {
             searchViewModel.resetSelection()
             onBackClick()
         }
+    }
+
+    BackHandler {
+        onBackClick()
     }
 
     Scaffold(
@@ -360,3 +367,4 @@ private fun SuggestedCityRow(
         )
     }
 }
+
