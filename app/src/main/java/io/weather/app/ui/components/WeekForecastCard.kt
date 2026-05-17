@@ -30,6 +30,7 @@ fun WeekForecastCard(days: List<DayForecast>) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(bottom = 30.dp)
     ) {
         Surface(
             shape = MaterialTheme.shapes.medium,

@@ -85,8 +85,10 @@ fun MapScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+    )
         when (locationStatus) {
 
             LocationStatus.LOADING -> {
@@ -279,4 +281,3 @@ fun MapScreen(
             )
         }
     }
-}
