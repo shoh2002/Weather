@@ -24,22 +24,36 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.weather.app.WeatherApplication
 import io.weather.app.ui.components.HourlyForecastCard
 import io.weather.app.ui.components.WeatherCard
 import io.weather.app.ui.components.WeatherTopBar
 import io.weather.app.ui.components.WeekForecastCard
 import io.weather.app.ui.viewmodel.WeatherViewModel
+import io.weather.app.ui.viewmodel.WeatherViewModelFactory
 
 @SuppressLint("RestrictedApi")
 @Composable
 fun WeatherScreen(
     onOpenMap: () -> Unit,
-) {
-
+) {    // Получаем Activity как ViewModelStoreOwner — VM живёт на уровне Activity,
+    // поэтому WeatherScreen и MapScreen разделяют один экземпляр
     val activity = LocalActivity.current as ViewModelStoreOwner
-    val viewModel: WeatherViewModel = viewModel(
-        viewModelStoreOwner = activity
+
+    // Фабрика берёт репозиторий из AppModule (ручной DI)
+    val factory = WeatherViewModelFactory(
+        repository = (activity as androidx.activity.ComponentActivity)
+            .application
+            .let { it as WeatherApplication }
+            .appModule
+            .weatherRepository
     )
+
+    val viewModel: WeatherViewModel = viewModel(
+        viewModelStoreOwner = activity,
+        factory = factory
+    )
+
     val uiState by viewModel.uiState.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     var showSearch by rememberSaveable { mutableStateOf(false) }

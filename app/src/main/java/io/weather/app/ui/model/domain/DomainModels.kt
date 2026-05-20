@@ -1,5 +1,7 @@
 package io.weather.app.data.model.domain
 
+import java.time.LocalDateTime
+
 /**
  * Доменные модели — чистые Kotlin-классы без аннотаций сериализации.
  * ViewModel и UI работают только с этими моделями.
@@ -38,7 +40,8 @@ data class WeatherBundle(
     val current: CurrentWeather,
     val hourlyForecast: List<HourForecast>,
     val weekForecast: List<DayForecast>,
-    val precipitation: Int
+    val precipitation: Int,
+    val loadedAt: LocalDateTime
 )
 
 /**

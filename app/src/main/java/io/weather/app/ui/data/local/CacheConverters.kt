@@ -91,6 +91,8 @@ fun WeatherCacheEntity.toWeatherBundle(): WeatherBundle {
         current = current,
         hourlyForecast = hourlyJson.toHourForecastList(),
         weekForecast = weeklyJson.toDayForecastList(),
-        precipitation = precipitation
+        precipitation = precipitation,
+        loadedAt = formatTime(cachedAt)
+
     )
 }

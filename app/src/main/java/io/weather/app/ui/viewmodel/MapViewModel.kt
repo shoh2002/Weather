@@ -7,6 +7,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.Priority
 import com.google.android.gms.maps.model.LatLng
 
 enum class LocationStatus {
@@ -26,22 +27,25 @@ class MapViewModel : ViewModel() {
 
     @SuppressLint("MissingPermission")
     fun fetchUserLocation(context: Context, fusedLocationClient: FusedLocationProviderClient) {
-        // Проверяем, включён ли GPS на устройстве
         val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         val isGpsEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
 
         if (!isGpsEnabled) {
             _locationStatus.value = LocationStatus.GPS_DISABLED
-            return
+            return  // ← выходим только если GPS выключен
+        } else {
+            _locationStatus.value = LocationStatus.LOADING
         }
 
         try {
-            fusedLocationClient.lastLocation.addOnSuccessListener { location ->
+            fusedLocationClient.getCurrentLocation(
+                Priority.PRIORITY_HIGH_ACCURACY,
+                null
+            ).addOnSuccessListener { location ->
                 if (location != null) {
                     _userLocation.value = LatLng(location.latitude, location.longitude)
                     _locationStatus.value = LocationStatus.SUCCESS
                 } else {
-                    // lastLocation вернул null — GPS включён, но координаты ещё не получены
                     _locationStatus.value = LocationStatus.GPS_DISABLED
                 }
             }

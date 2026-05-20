@@ -30,18 +30,35 @@ data class WeatherUiState(
     val precipitation: Int = 0
 )
 
-class WeatherViewModel(
-    private val repository: WeatherRepository
-) : ViewModel() {
+class WeatherViewModel(val repository: WeatherRepository) : ViewModel() {
 
     private val _uiState = MutableStateFlow(WeatherUiState())
     val uiState: StateFlow<WeatherUiState> = _uiState.asStateFlow()
 
     init {
-        searchWeather("Худжанд")
+        // saveToHistory = false — автозагрузка при старте, не должна засорять историю
+        loadDefaultCity()
     }
 
-    // ── Поиск по названию города ────────────────────────────────────────────
+    private fun loadDefaultCity() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = "") }
+            when (val result = repository.getWeatherByCity("Худжанд", saveToHistory = false)) {
+                is WeatherResult.Success -> applyBundle(result.data)
+                is WeatherResult.Error -> _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = "Ошибка: ${result.message}",
+                        hasData = false
+                    )
+                }
+
+                is WeatherResult.Loading -> Unit
+            }
+        }
+    }
+
+    // ── Поиск по названию города (пользователь искал сам → сохраняем в историю) ──
 
     fun searchWeather(city: String) {
         val trimmed = city.trim()
@@ -57,8 +74,7 @@ class WeatherViewModel(
                         hasData = false
                     )
                 }
-
-                is WeatherResult.Loading -> Unit // не используется в синхронных вызовах
+                is WeatherResult.Loading -> Unit
             }
         }
     }

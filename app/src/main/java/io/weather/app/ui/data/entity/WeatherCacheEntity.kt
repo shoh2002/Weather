@@ -2,6 +2,9 @@ package io.weather.app.data.local.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
 
 /**
  * Таблица кэша погоды в базе данных Room.
@@ -47,10 +50,16 @@ data class WeatherCacheEntity(
 ) {
     /**
      * Проверяет актуальность кэша.
-     * Возвращает true если данные свежее 24 часов.
+     * Возвращает true если данные свежее 12 часов.
      */
     fun isFresh(): Boolean {
-        val twentyFourHours = 24 * 60 * 60 * 1000L
+        val twentyFourHours = 12 * 60 * 60 * 1000L
         return System.currentTimeMillis() - cachedAt < twentyFourHours
+    }
+
+    fun formatTime(cachedAt: Long): LocalDateTime {
+        return Instant.ofEpochMilli(cachedAt)
+            .atZone(ZoneId.systemDefault())
+            .toLocalDateTime()
     }
 }

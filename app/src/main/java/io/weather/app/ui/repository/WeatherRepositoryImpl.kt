@@ -16,7 +16,7 @@ import java.util.Calendar
  * Обновлённый репозиторий с поддержкой кэша и истории поиска.
  *
  * Логика работы:
- * 1. Проверяем кэш — если данные свежие (< 24ч) — возвращаем кэш
+ * 1. Проверяем кэш — если данные свежие (< 12ч) — возвращаем кэш
  * 2. Если кэш устарел или нет — идём в интернет
  * 3. Если интернета нет — возвращаем кэш даже устаревший
  * 4. После успешного запроса — сохраняем в кэш и историю
@@ -37,22 +37,29 @@ class WeatherRepositoryImpl(
 
     // ── Поиск по городу ─────────────────────────────────────────────────────
 
-    override suspend fun getWeatherByCity(city: String): WeatherResult<WeatherBundle> {
-        // Шаг 1: проверяем кэш
+    override suspend fun getWeatherByCity(
+        city: String,
+        saveToHistory: Boolean   // false — при автозагрузке на старте
+    ): WeatherResult<WeatherBundle> {
         val cached = localDataSource.getCachedWeather(city)
         if (cached != null && cached.isFresh()) {
+            // Сохраняем в историю только если пользователь сам искал
+            if (saveToHistory) saveToHistory(cached.toWeatherBundle())
             return WeatherResult.Success(cached.toWeatherBundle())
         }
 
-        // Шаг 2: идём в интернет
         return try {
             val bundle = fetchFromRemoteByCity(city)
-            // Шаг 3: сохраняем в кэш и историю
-            saveToLocalStorage(bundle)
+            if (saveToHistory) {
+                saveToLocalStorage(bundle)   // кэш + история
+            } else {
+                localDataSource.saveWeatherToCache(bundle.toCacheEntity()) // только кэш
+                localDataSource.cleanOldCache()
+            }
             WeatherResult.Success(bundle)
         } catch (e: Exception) {
-            // Шаг 4: нет интернета — возвращаем устаревший кэш если есть
             if (cached != null) {
+                if (saveToHistory) saveToHistory(cached.toWeatherBundle())
                 WeatherResult.Success(cached.toWeatherBundle())
             } else {
                 WeatherResult.Error("Нет подключения к интернету", e)
@@ -126,17 +133,24 @@ class WeatherRepositoryImpl(
     }
 
     /**
-     * Сохраняет погоду в кэш и в историю поиска одновременно.
+     * Сохраняет погоду в кэш И историю поиска.
+     * Вызывается когда пользователь сам нашёл город.
      */
     private suspend fun saveToLocalStorage(bundle: WeatherBundle) {
-        // Сохраняем в кэш погоды
         localDataSource.saveWeatherToCache(bundle.toCacheEntity())
+        saveToHistory(bundle)
+        localDataSource.cleanOldCache()
+    }
 
-        // Сохраняем в историю поиска
+    /**
+     * Сохраняет только в историю поиска (без обновления кэша).
+     * Вызывается когда кэш свежий, но пользователь явно выбрал город.
+     */
+    private suspend fun saveToHistory(bundle: WeatherBundle) {
         localDataSource.saveToHistory(
             SearchHistoryEntity(
                 cityName = bundle.current.cityName,
-                country = "",  // OWM не возвращает страну в этом запросе
+                country = "",
                 temp = bundle.current.temp,
                 tempMax = bundle.current.tempMax,
                 tempMin = bundle.current.tempMin,
@@ -146,8 +160,5 @@ class WeatherRepositoryImpl(
                 lon = bundle.current.lon
             )
         )
-
-        // Чистим старый кэш (старше 48ч)
-        localDataSource.cleanOldCache()
     }
 }

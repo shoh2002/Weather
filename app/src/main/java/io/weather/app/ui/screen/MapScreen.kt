@@ -10,10 +10,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +46,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.maps.model.CameraPosition
@@ -60,6 +70,10 @@ fun MapScreen(
     val locationStatus by mapViewModel.locationStatus
     val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
 
+    // Получаем высоту navigation bar один раз — используем в кнопке и contentPadding карты
+    val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
+    val navBarBottom = navBarPadding.calculateBottomPadding()
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
@@ -71,31 +85,39 @@ fun MapScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        when (PackageManager.PERMISSION_GRANTED) {
-            ContextCompat.checkSelfPermission(
-                context,
-                android.Manifest.permission.ACCESS_FINE_LOCATION
-            ) -> {
-                mapViewModel.fetchUserLocation(context, fusedLocationClient)
-            }
-            else -> {
-                permissionLauncher.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            when (PackageManager.PERMISSION_GRANTED) {
+                ContextCompat.checkSelfPermission(
+                    context,
+                    android.Manifest.permission.ACCESS_FINE_LOCATION
+                ) -> {
+                    mapViewModel.fetchUserLocation(context, fusedLocationClient)
+                }
+
+                else -> {
+                    permissionLauncher.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                }
             }
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-    )
+    Box(modifier = Modifier.fillMaxSize()) {
+
         when (locationStatus) {
 
             LocationStatus.LOADING -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                // safeDrawingPadding — отступы со всех сторон (status bar + nav bar + cutout)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .safeDrawingPadding(),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
                         text = "Определяем местоположение...",
-                        color = Color.White,
                         fontSize = 16.sp
                     )
                 }
@@ -105,7 +127,9 @@ fun MapScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color(0xFF1A1A2E)),
+                        .background(Color(0xFF1A1A2E))
+                        // safeDrawingPadding — контент не уходит под системные панели и вырезы
+                        .safeDrawingPadding(),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
@@ -163,7 +187,9 @@ fun MapScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color(0xFF1A1A2E)),
+                        .background(Color(0xFF1A1A2E))
+                        // safeDrawingPadding — контент не уходит под системные панели и вырезы
+                        .safeDrawingPadding(),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
@@ -222,9 +248,17 @@ fun MapScreen(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     GoogleMap(
                         modifier = Modifier.fillMaxSize(),
-                        cameraPositionState = cameraPositionState
+                        cameraPositionState = cameraPositionState,
+                        // Отодвигаем логотип и кнопки Google Maps от системных панелей,
+                        // чтобы они не перекрывались navigation bar и status bar
+                        contentPadding = PaddingValues(
+                            top = WindowInsets.safeDrawing.asPaddingValues()
+                                .calculateTopPadding(),
+                            bottom = navBarBottom
+                        )
                     )
 
+                    // Центральный маркер-прицел
                     Icon(
                         imageVector = ImageVector.vectorResource(R.drawable.ic_location),
                         contentDescription = null,
@@ -239,7 +273,10 @@ fun MapScreen(
                         },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(bottom = 48.dp)
+                            // navigationBarsPadding() сдвигает кнопку выше системной nav bar,
+                            // затем добавляем 16.dp визуального зазора
+                            .navigationBarsPadding()
+                            .padding(bottom = 16.dp)
                             .size(width = 200.dp, height = 52.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF2E5BFF)
@@ -257,6 +294,8 @@ fun MapScreen(
             }
         }
 
+        // Кнопка "Назад" — поверх всех состояний, statusBarsPadding уже достаточно,
+        // так как кнопка расположена в верхнем углу
         IconButton(
             onClick = { onBack(null, null) },
             modifier = Modifier
@@ -281,3 +320,4 @@ fun MapScreen(
             )
         }
     }
+}
