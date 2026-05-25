@@ -12,7 +12,7 @@ import io.weather.app.data.repository.WeatherRepositoryImpl
 
 class AppModule(context: Context) {
 
-    private val apiKey: String = "e45fc41e8957c71c8de6c3b0263fc9e3"
+    private val apiKey: String = ""
 
     // ── Сеть ───────────────────────────────────────────────
     private val httpClient by lazy {
