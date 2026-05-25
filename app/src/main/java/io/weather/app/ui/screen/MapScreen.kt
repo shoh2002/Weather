@@ -139,7 +139,7 @@ fun MapScreen(
                         Icon(
                             imageVector = ImageVector.vectorResource(R.drawable.ic_location),
                             contentDescription = null,
-                            tint = Color(0xFF2E5BFF),
+                            tint = Color(0xFF0A2D7A),
                             modifier = Modifier.size(64.dp)
                         )
                         Spacer(modifier = Modifier.height(20.dp))
@@ -167,7 +167,7 @@ fun MapScreen(
                                 context.startActivity(intent)
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF2E5BFF)
+                                containerColor = Color(0xFF0A2D7A)
                             ),
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.size(width = 220.dp, height = 52.dp)
@@ -199,7 +199,7 @@ fun MapScreen(
                         Icon(
                             imageVector = ImageVector.vectorResource(R.drawable.ic_location),
                             contentDescription = null,
-                            tint = Color(0xFFFF5C5C),
+                            tint = Color(0xFF0A2D7A),
                             modifier = Modifier.size(64.dp)
                         )
                         Spacer(modifier = Modifier.height(20.dp))
@@ -224,7 +224,7 @@ fun MapScreen(
                                 context.startActivity(intent)
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFFFF5C5C)
+                                containerColor = Color(0xFF1C4FA0)
                             ),
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.size(width = 220.dp, height = 52.dp)
