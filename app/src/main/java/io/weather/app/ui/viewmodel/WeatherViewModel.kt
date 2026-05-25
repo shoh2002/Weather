@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.format.DateTimeFormatter
 
 data class WeatherUiState(
     val cityName: String = "",
@@ -27,38 +28,22 @@ data class WeatherUiState(
     val errorMessage: String = "",
     val hasData: Boolean = false,
     val iconCode: String = "",
-    val precipitation: Int = 0
+    val precipitation: Int = 0,
+    val lastUpdated: String = ""   // ← время последнего обновления
 )
 
-class WeatherViewModel(val repository: WeatherRepository) : ViewModel() {
+class WeatherViewModel(
+    private val repository: WeatherRepository
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(WeatherUiState())
     val uiState: StateFlow<WeatherUiState> = _uiState.asStateFlow()
 
     init {
-        // saveToHistory = false — автозагрузка при старте, не должна засорять историю
-        loadDefaultCity()
+        searchWeather("Худжанд")
     }
 
-    private fun loadDefaultCity() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = "") }
-            when (val result = repository.getWeatherByCity("Худжанд", saveToHistory = false)) {
-                is WeatherResult.Success -> applyBundle(result.data)
-                is WeatherResult.Error -> _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        errorMessage = "Ошибка: ${result.message}",
-                        hasData = false
-                    )
-                }
-
-                is WeatherResult.Loading -> Unit
-            }
-        }
-    }
-
-    // ── Поиск по названию города (пользователь искал сам → сохраняем в историю) ──
+    // ── Поиск по названию города ────────────────────────────────────────────
 
     fun searchWeather(city: String) {
         val trimmed = city.trim()
@@ -99,9 +84,33 @@ class WeatherViewModel(val repository: WeatherRepository) : ViewModel() {
         }
     }
 
+    // ── Принудительное обновление (минуя кэш) ───────────────────────────────
+
+    fun refresh() {
+        val city = _uiState.value.cityName
+        if (city.isEmpty()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = "") }
+            val repo = repository as? io.weather.app.data.repository.WeatherRepositoryImpl
+            if (repo != null) {
+                when (val result = repo.forceRefreshByCity(city)) {
+                    is WeatherResult.Success -> applyBundle(result.data)
+                    is WeatherResult.Error -> _uiState.update {
+                        it.copy(isLoading = false, errorMessage = "Ошибка: ${result.message}")
+                    }
+
+                    is WeatherResult.Loading -> Unit
+                }
+            }
+        }
+    }
+
     // ── Приватный хелпер: бандл → UiState ──────────────────────────────────
 
     private fun applyBundle(bundle: io.weather.app.data.model.domain.WeatherBundle) {
+        val formatted = bundle.loadedAt
+            ?.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))
+            ?: ""
         _uiState.update {
             it.copy(
                 cityName = bundle.current.cityName,
@@ -118,7 +127,8 @@ class WeatherViewModel(val repository: WeatherRepository) : ViewModel() {
                 precipitation = bundle.precipitation,
                 isLoading = false,
                 hasData = true,
-                errorMessage = ""
+                errorMessage = "",
+                lastUpdated = formatted
             )
         }
     }

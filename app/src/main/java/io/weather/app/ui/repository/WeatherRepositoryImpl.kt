@@ -94,6 +94,19 @@ class WeatherRepositoryImpl(
         }
     }
 
+    // ── Принудительное обновление (минуя кэш) ───────────────────────────────
+
+    suspend fun forceRefreshByCity(city: String): WeatherResult<WeatherBundle> {
+        return try {
+            val bundle = fetchFromRemoteByCity(city)
+            localDataSource.saveWeatherToCache(bundle.toCacheEntity())
+            localDataSource.cleanOldCache()
+            WeatherResult.Success(bundle)
+        } catch (e: Exception) {
+            WeatherResult.Error("Нет подключения к интернету", e)
+        }
+    }
+
     // ── Приватные методы ────────────────────────────────────────────────────
 
     private suspend fun fetchFromRemoteByCity(city: String): WeatherBundle {
@@ -128,7 +141,8 @@ class WeatherRepositoryImpl(
             current = current,
             hourlyForecast = WeatherMapper.toHourlyForecast(meteoDto, nowHour),
             weekForecast = WeatherMapper.toWeekForecast(forecastDto),
-            precipitation = WeatherMapper.extractPrecipitation(forecastDto)
+            precipitation = WeatherMapper.extractPrecipitation(forecastDto),
+            loadedAt = java.time.LocalDateTime.now()
         )
     }
 

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,18 +27,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.weather.app.R
 
-
 fun weatherIconRes(iconCode: String): Int {
     return when (iconCode) {
-        "01d" -> R.drawable.sunny          // ясно день
-        "01n" -> R.drawable.clear_night    // ясно ночь
-        "02d", "02n" -> R.drawable.cloudy  // малооблачно
+        "01d" -> R.drawable.sunny
+        "01n" -> R.drawable.clear_night
+        "02d", "02n" -> R.drawable.cloudy
         "03d", "03n",
-        "04d", "04n" -> R.drawable.cloud   // облачно
+        "04d", "04n" -> R.drawable.cloud
         "09d", "09n",
-        "10d", "10n" -> R.drawable.light_rain // дождь
-        "13d", "13n" -> R.drawable.snow    // снег
-        "50d", "50n" -> R.drawable.fug     // туман
+        "10d", "10n" -> R.drawable.light_rain
+
+        "13d", "13n" -> R.drawable.snow
+        "50d", "50n" -> R.drawable.fug
         else -> R.drawable.cloudy
     }
 }
@@ -53,7 +54,9 @@ fun WeatherCard(
     windSpeed: Double,
     description: String,
     precipitation: Int = 0,
-    iconCode: String = ""
+    iconCode: String = "",
+    lastUpdated: String = "",
+    onRefresh: () -> Unit = {}
 ) {
     Box(
         modifier = Modifier
@@ -62,11 +65,7 @@ fun WeatherCard(
             .clip(RoundedCornerShape(28.dp))
             .background(
                 brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF1C4FA0),
-                        Color(0xFF0D47A1),
-                        Color(0xFF0A2D7A)
-                    )
+                    colors = listOf(Color(0xFF1C4FA0), Color(0xFF0D47A1), Color(0xFF0A2D7A))
                 )
             )
     ) {
@@ -76,9 +75,35 @@ fun WeatherCard(
                 .padding(vertical = 20.dp, horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(16.dp))
+            // ── Кнопка обновления + дата ──
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (lastUpdated.isNotEmpty()) {
+                    Text(
+                        text = "обновлено $lastUpdated",
+                        color = Color.White.copy(alpha = 0.6f),
+                        fontSize = 12.sp
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                }
+                IconButton(
+                    onClick = onRefresh,
+                    modifier = Modifier.size(28.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_refresh_compose),
+                        contentDescription = "Обновить",
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
+            }
 
-            // ── Иконка погоды (локальный drawable) ──
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // ── Иконка погоды ──
             val iconRes = weatherIconRes(iconCode)
             Image(
                 painter = painterResource(id = iconRes),
@@ -109,15 +134,19 @@ fun WeatherCard(
 
             // ── Мин / Макс ──
             Text(
-                text = "Макс.: ${String.format("%.0f", tempMax)}°  " +
-                        "Мин.: ${String.format("%.0f", tempMin)}°",
+                text = "Макс.: ${String.format("%.0f", tempMax)}°  Мин.: ${
+                    String.format(
+                        "%.0f",
+                        tempMin
+                    )
+                }°",
                 color = Color.White.copy(alpha = 0.6f),
                 fontSize = 14.sp
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // ── Нижняя плашка: 3 метрики ──
+            // ── Нижняя плашка ──
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -130,22 +159,10 @@ fun WeatherCard(
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Осадки
-                    BottomStat(
-                        iconRes = R.drawable.tochka,
-                        value = "$precipitation%",
-                    )
+                    BottomStat(iconRes = R.drawable.tochka, value = "$precipitation%")
                     StatDivider()
-
-                    // Осадки
-                    BottomStat(
-                        iconRes = R.drawable.rain_drop,
-                        value = "$humidity%"
-                    )
-
+                    BottomStat(iconRes = R.drawable.rain_drop, value = "$humidity%")
                     StatDivider()
-
-                    // Ветер
                     BottomStat(
                         iconRes = R.drawable.speed_wind,
                         value = "${String.format("%.0f", windSpeed * 3.6)} km/h"
@@ -157,10 +174,7 @@ fun WeatherCard(
 }
 
 @Composable
-private fun BottomStat(
-    iconRes: Int,
-    value: String
-) {
+private fun BottomStat(iconRes: Int, value: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -170,12 +184,7 @@ private fun BottomStat(
             contentDescription = null,
             modifier = Modifier.size(18.dp)
         )
-        Text(
-            text = value,
-            color = Color.White,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium
-        )
+        Text(text = value, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -189,7 +198,6 @@ private fun StatDivider() {
     )
 }
 
-// Оставляем WeatherMetric для обратной совместимости
 @Composable
 fun WeatherMetric(label: String, value: String, modifier: Modifier = Modifier) {
     androidx.compose.material3.Surface(

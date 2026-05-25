@@ -38,7 +38,6 @@ fun WeatherTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        // ── Левая кнопка: карта ──
         TopBarIconButton(onClick = onOpenMap) {
             Image(
                 painter = painterResource(id = R.drawable.ic_map),
@@ -47,7 +46,6 @@ fun WeatherTopBar(
             )
         }
 
-        // ── Центр: иконка пина + город + стрелка ──
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
@@ -65,10 +63,8 @@ fun WeatherTopBar(
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold
             )
-            Spacer(modifier = Modifier.width(4.dp))
         }
 
-        // ── Правая кнопка: поиск ──
         TopBarIconButton(onClick = onOpenSearch) {
             Image(
                 painter = painterResource(id = R.drawable.ic_search),
@@ -88,10 +84,7 @@ private fun TopBarIconButton(
         onClick = onClick,
         modifier = Modifier
             .size(44.dp)
-            .background(
-                color = Color.White.copy(alpha = 0.20f),
-                shape = RoundedCornerShape(14.dp)
-            )
+            .background(color = Color.White.copy(alpha = 0.20f), shape = RoundedCornerShape(14.dp))
             .border(
                 width = 1.dp,
                 color = Color.White.copy(alpha = 0.3f),

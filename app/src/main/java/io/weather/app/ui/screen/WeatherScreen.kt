@@ -34,28 +34,15 @@ import io.weather.app.ui.viewmodel.WeatherViewModelFactory
 
 @SuppressLint("RestrictedApi")
 @Composable
-fun WeatherScreen(
-    onOpenMap: () -> Unit,
-) {    // Получаем Activity как ViewModelStoreOwner — VM живёт на уровне Activity,
-    // поэтому WeatherScreen и MapScreen разделяют один экземпляр
+fun WeatherScreen(onOpenMap: () -> Unit) {
     val activity = LocalActivity.current as ViewModelStoreOwner
-
-    // Фабрика берёт репозиторий из AppModule (ручной DI)
     val factory = WeatherViewModelFactory(
         repository = (activity as androidx.activity.ComponentActivity)
-            .application
-            .let { it as WeatherApplication }
-            .appModule
-            .weatherRepository
+            .application.let { it as WeatherApplication }
+            .appModule.weatherRepository
     )
-
-    val viewModel: WeatherViewModel = viewModel(
-        viewModelStoreOwner = activity,
-        factory = factory
-    )
-
+    val viewModel: WeatherViewModel = viewModel(viewModelStoreOwner = activity, factory = factory)
     val uiState by viewModel.uiState.collectAsState()
-    var query by rememberSaveable { mutableStateOf("") }
     var showSearch by rememberSaveable { mutableStateOf(false) }
 
     Box(
@@ -63,11 +50,7 @@ fun WeatherScreen(
             .fillMaxSize()
             .background(
                 brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF08244F),
-                        Color(0xFF134CB5),
-                        Color(0xFF0B42AB)
-                    )
+                    colors = listOf(Color(0xFF08244F), Color(0xFF134CB5), Color(0xFF0B42AB))
                 )
             )
     ) {
@@ -75,7 +58,7 @@ fun WeatherScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
-            // ── Топ-бар: карта | город | поиск ──
+
             item {
                 WeatherTopBar(
                     cityName = if (uiState.hasData) uiState.cityName else "Поиск города",
@@ -84,7 +67,6 @@ fun WeatherScreen(
                 )
             }
 
-            // ── Ошибка ──
             if (uiState.errorMessage.isNotEmpty()) {
                 item {
                     Text(
@@ -95,7 +77,6 @@ fun WeatherScreen(
                 }
             }
 
-            // ── Загрузка ──
             if (uiState.isLoading) {
                 item {
                     Box(
@@ -109,7 +90,6 @@ fun WeatherScreen(
                 }
             }
 
-            // ── Карточка погоды ──
             if (uiState.hasData) {
                 item {
                     WeatherCard(
@@ -123,25 +103,18 @@ fun WeatherScreen(
                         description = uiState.description,
                         iconCode = uiState.iconCode,
                         precipitation = uiState.precipitation,
+                        lastUpdated = uiState.lastUpdated,
+                        onRefresh = { viewModel.refresh() }
                     )
                 }
-
-                // ── Почасовой прогноз ──
                 if (uiState.hourlyForecast.isNotEmpty()) {
-                    item {
-                        HourlyForecastCard(hours = uiState.hourlyForecast)
-                    }
+                    item { HourlyForecastCard(hours = uiState.hourlyForecast) }
                 }
-
-                // ── Недельный прогноз ──
                 if (uiState.weekForecast.isNotEmpty()) {
-                    item {
-                        WeekForecastCard(days = uiState.weekForecast)
-                    }
+                    item { WeekForecastCard(days = uiState.weekForecast) }
                 }
             }
 
-            // ── Заглушка если данных нет ──
             if (!uiState.hasData && !uiState.isLoading && uiState.errorMessage.isEmpty()) {
                 item {
                     Box(
@@ -160,10 +133,8 @@ fun WeatherScreen(
             }
         }
 
-        // ── Поиск поверх всего ──
         if (showSearch) {
             SearchScreen(onBackClick = { showSearch = false })
         }
     }
 }
-
